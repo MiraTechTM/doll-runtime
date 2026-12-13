@@ -358,6 +358,57 @@ static int host_call(void* user, int id, int argc, DsValue* args, DsValue* out, 
         if (doll_engine_camera_get(engine, cam) != 0) return host_fail(err, err_len, "camera failed");
         ds_set_num(out, id == DS_CAMERA_YAW ? cam[3] : cam[4]);
         return 0;
+    case DS_ATTACH:
+    case DS_HOLD: {
+        int rc;
+        text = arg_str(&args[0]);
+        if (!text || !arg_str(&args[1])) return host_fail(err, err_len, id == DS_ATTACH ? "attach failed" : "hold failed");
+        rc = id == DS_ATTACH ? doll_engine_doll_attach(engine, text, arg_str(&args[1]))
+                             : doll_engine_doll_hold(engine, text, arg_str(&args[1]));
+        if (rc == -2) return host_fail(err, err_len, "hand taken");
+        if (rc != 0) return host_fail(err, err_len, id == DS_ATTACH ? "attach failed" : "hold failed");
+        return 0;
+    }
+    case DS_ATTACH_POINT:
+    case DS_HOLDS: {
+        char point[32];
+        char hands[8];
+        text = arg_str(&args[0]);
+        if (!text || doll_engine_doll_attach_get(engine, text, point, (int)sizeof point, hands, (int)sizeof hands) != 0)
+            return host_fail(err, err_len, "no such doll");
+        return ds_set_str(out, id == DS_ATTACH_POINT ? point : hands);
+    }
+    case DS_HAND:
+        text = arg_str(&args[0]);
+        if (!text || !arg_str(&args[1]) || arg_num(&args[2], &x) || arg_num(&args[3], &y) || arg_num(&args[4], &z) ||
+            doll_engine_hand_set(engine, text, arg_str(&args[1]), (float)x, (float)y, (float)z) != 0)
+            return host_fail(err, err_len, "hand failed");
+        return 0;
+    case DS_HAND_POS:
+        text = arg_str(&args[0]);
+        if (!text || !arg_str(&args[1]) || doll_engine_hand_get(engine, text, arg_str(&args[1]), pos) != 0)
+            return host_fail(err, err_len, "hand failed");
+        ds_set_vec(out, pos[0], pos[1], pos[2]);
+        return 0;
+    case DS_SET_POSE:
+        text = arg_str(&args[0]);
+        if (!text || arg_num(&args[1], &x) || arg_num(&args[2], &y) || arg_num(&args[3], &z) ||
+            doll_engine_doll_set_pose(engine, text, (float)x, (float)y, (float)z) != 0)
+            return host_fail(err, err_len, "pose failed");
+        return 0;
+    case DS_POSE:
+        text = arg_str(&args[0]);
+        if (!text || doll_engine_doll_pose(engine, text, pos) != 0) return host_fail(err, err_len, "no such doll");
+        ds_set_vec(out, pos[0], pos[1], pos[2]);
+        return 0;
+    case DS_WEARER: {
+        char wear[64];
+        char* dot;
+        snprintf(wear, sizeof wear, "%s", runtime->self);
+        dot = strchr(wear, '.');
+        if (dot) *dot = 0;
+        return ds_set_str(out, wear);
+    }
     default:
         return host_fail(err, err_len, "unknown call");
     }

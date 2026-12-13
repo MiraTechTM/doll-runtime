@@ -45,6 +45,8 @@ Before the event, the client may set:
 | `doll_runtime_set_mouth` | `dsMouth` |
 | `doll_runtime_set_speaker` | `dsSpeaker` |
 
+`dsWearer` is the doll id of `self`. A worn piece `russian.vodka` reads `russian`. `dsAttach`, `dsHold`, and `dsHand` write the doll row. The runtime does not keep a second attachment list.
+
 `doll_runtime_set_sound_root` is the folder of loop and one-shot wavs. `dsLoopSound("rain")` loads `<root>/rain.wav`. The engine keeps the samples. A name that contains `/` is rejected. A loop that is already playing returns success and keeps its cursor. Loop gain is `0.55`. A one-shot plays at `1`.
 
 The host in `src/runtime.c` is the only place a new `ds` call should touch the engine. The table of calls is in [../doll-script/README.md](../doll-script/README.md).
@@ -67,7 +69,7 @@ The default speaker is Mira. A blank line flushes a card. The mark table, and ho
 
 `[&applause 3]` stores `3`. The fade of the last second is the client's job when it plays the cue. `[&drum roll]` is stored as `drumroll`.
 
-The old studio parser is `Doll_org/doll/src/app/page.cpp`. When that UI moves, it calls this function. One parser.
+The studio calls this function. One parser.
 
 ## Storage
 
@@ -83,7 +85,7 @@ PieMenu 1.0 PieMenu.qml
 Glyph 1.0 Glyph.qml
 ```
 
-PieMenu is the menu from Doll_org. Glyph is the icon set it draws. The client adds `doll-runtime/qml` to the QML import path and imports `Doll.Dml`.
+PieMenu is the menu. Glyph is the icon set it draws. The client adds `doll-runtime/qml` to the QML import path and imports `Doll.Dml`.
 
 PieMenu's surface: `items` (each with `text`, `tip`, `children`, `icon`), `title`, `openAt(x, y)`, signal `triggered(item)`. It imports Qt Quick and Qt Quick Controls.
 
